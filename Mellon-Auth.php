@@ -3,13 +3,18 @@
 Plugin Name:  Mellon-Auth
 Plugin URI:   https://www.laltrello.com
 Description:  A plugin to utilize mod_auth_mellon for WordPress authentication
-Version:      1.1.0
+Version:      1.2.0
 Author:       Rob Laltrello
 Author URI:   https://www.laltrello.com/
 License:      GPL2
+Update URI:   false
 */
 
-require_once 'Mellon-Auth-Settings.php';
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+require_once __DIR__ . '/Mellon-Auth-Settings.php';
 
 class MellonAuth {
 
@@ -84,9 +89,25 @@ class MellonAuth {
         // 7. Final Auth & Redirect
         if ($wp_user && !is_wp_error($wp_user)) {
             wp_set_auth_cookie($wp_user->ID, true);
-            
-            $redirect_to = ($redirect_pref === 'admin') ? admin_url() : home_url();
-            wp_safe_redirect($redirect_to);
+            // Respect disabled accounts: WordPress and security plugins hook in here
+            $wp_user = apply_filters('wp_authenticate_user', $wp_user, '');
+            if (is_wp_error($wp_user)) {
+                return $wp_user;
+            }
+            if (is_multisite() && is_user_spammy($wp_user)) {
+                return new WP_Error('spammer_account', '<strong>SSO Error</strong>: This account is disabled.');
+            }
+
+            // Session cookie (ends with the browser session or after 2 days), not a 14-day one
+            wp_set_auth_cookie($wp_user->ID, false);
+            // Lets audit logs and other plugins see the login
+            do_action('wp_login', $wp_user->user_login, $wp_user);
+
+            // Return people to the page they came from, on this site only
+            $default = ($redirect_pref === 'admin') ? admin_url() : home_url();
+            $asked = isset($_REQUEST['redirect_to']) ? (string) wp_unslash($_REQUEST['redirect_to']) : '';
+            $target = apply_filters('login_redirect', $asked !== '' ? $asked : $default, $asked, $wp_user);
+            wp_safe_redirect(wp_validate_redirect($target, $default));
             exit;
         }
 

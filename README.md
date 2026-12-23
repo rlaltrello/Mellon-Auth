@@ -6,18 +6,17 @@ Configure mod_auth_mellon on your apache setup (outside of this scope).
 
 For your virtual host add:
 ```
-<Location /wp-admin>
-    # Mellon auth
-    Include /etc/httpd/mellon/yourconfigfile.cnf
-</Location>
-<
 <Location /wp-login.php>
     # Mellon auth 
     Include /etc/httpd/mellon/yourconfigfile.cnf
 </Location>
 ```
 
-That will force mod_auth_mellon to authenticate with your IDP and return your claims back to you in $SERVER['MELLON_xxxxxxxx'] variables when you visit those URLs. Note: you can change this 'MELLON_' prefix mod_auth_mellon config, but this is the default.
+Do not protect all of `/wp-admin` on a public site. Visitors' forms are submitted to `/wp-admin/admin-ajax.php`, so they would be sent to the login page. WordPress already sends anyone who is not logged in from `/wp-admin` to `/wp-login.php`.
+
+The Mellon endpoint path (`MellonEndpointPath`) must be reachable without a login.
+
+That will force mod_auth_mellon to authenticate with your IDP and return your claims back to you in $SERVER['MELLON_xxxxxxxx'] variables when you visit that URL. Note: you can change this 'MELLON_' prefix mod_auth_mellon config, but this is the default.
 
 This wordpress plugin is expecting, at a minimium, MELLON_email, MELLON_fname, MELLON_lname which are email address, first name, and last name respectively.
 
