@@ -24,7 +24,7 @@ The plug-in settings page is fairly straightforward.  There is a checkbox to cre
 
 I threw this together out of frustration that there was not a plugin that that would allow me to use mellon.
 
-Please feel free to point out any issues or improve upon what it here.  
+Please feel free to point out any issues or improve upon what is here.  
 
 Rob Laltrello
 
